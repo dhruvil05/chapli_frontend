@@ -21,7 +21,8 @@ export const AuthProvider = ({ children }) => {
                         headers: { Authorization: `Bearer ${token}` }
                     });
                     setCurrentUser(response.data.data);
-
+                    console.log('ini', currentUser);
+                    
                 } catch (error) {
                     console.error('Token validation failed:', error);
                     logout(); // Clear invalid token
@@ -45,7 +46,7 @@ export const AuthProvider = ({ children }) => {
     const login = async (email, password) => {
         try {
             const response = await api.post('/auth/login', { email, password });
-            const { accessToken, refreshToken, userId } = response.data.data;
+            const { accessToken, refreshToken, userId, username } = response.data.data;
             console.log(response);
             
             // Store token and user data
@@ -54,6 +55,7 @@ export const AuthProvider = ({ children }) => {
             setToken(token);
             setCurrentUser('user', JSON.stringify({
                 id: userId,
+                name: username,
                 email: email
               }));
 
@@ -69,7 +71,7 @@ export const AuthProvider = ({ children }) => {
     const register = async (userData) => {
         try {
             const response = await api.post('/auth/register', userData);
-            const { accessToken, refreshToken, userId } = response.data.data;
+            const { accessToken, refreshToken, userId, username, email } = response.data.data;
 
             // Store token and user data
             localStorage.setItem('token', accessToken);
@@ -77,7 +79,8 @@ export const AuthProvider = ({ children }) => {
             setToken(token);
             setCurrentUser('user', JSON.stringify({
                 id: userId,
-                email: email
+                name: username,
+                email
               }));
             return { success: true, data: response.data.data };
         } catch (error) {
@@ -90,7 +93,10 @@ export const AuthProvider = ({ children }) => {
 
     const logout = async() => {
         try {
-            const response = await api.post('/auth/logout', {refreshToken});
+            console.log(localStorage.getItem('rf_token'));
+            
+            const response = await api.post('/auth/logout', {'refreshToken': localStorage.getItem('rf_token')});
+
             const { success, message } = response.data;
 
             // Remove token and user data
@@ -100,7 +106,9 @@ export const AuthProvider = ({ children }) => {
                 setToken(null);
                 setRefreshToken(null);
                 setCurrentUser(null);
-                navigate('/login');
+                // navigate('/login');
+                return { success: true, data: response.data.data };
+
             }
         } catch (error) {
             return {
