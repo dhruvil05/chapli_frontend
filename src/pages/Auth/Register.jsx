@@ -8,7 +8,7 @@ const Register = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  
+
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const { register } = useAuth();
@@ -59,7 +59,7 @@ const Register = () => {
         email,
         password
       });
-      
+
       if (result.success) {
         navigate('/', { state: { message: 'Registration successful.' } });
       } else {
@@ -77,10 +77,10 @@ const Register = () => {
       <div className="auth-card">
         <h1 className="auth-title">Register</h1>
         {error && (
-            <div className="error-message">
-              {error}
-            </div>
-          )}
+          <div className="error-message">
+            {error}
+          </div>
+        )}
         <form className="auth-form" onSubmit={handleSubmit}>
           <div className="form-group">
             <label htmlFor="name">Full Name</label>

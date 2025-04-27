@@ -1,16 +1,18 @@
 import { NavLink } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import api from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 
 const Sidebar = ({ isOpen, closeSidebar }) => {
     const [conversations, setConversations] = useState([]);
     const [loading, setLoading] = useState(true);
+    const { currentUser } = useAuth();
 
     useEffect(() => {
         const fetchConversations = async () => {
             try {
-                const response = await api.get('/conversations');
-                setConversations(response.data.data || []);
+                const response = await api.get('/chat/chat-list');
+                setConversations(response.data || []);
                 setLoading(false);
             } catch (error) {
                 console.error('Error fetching conversations:', error);
@@ -20,6 +22,7 @@ const Sidebar = ({ isOpen, closeSidebar }) => {
 
         fetchConversations();
     }, []);
+    console.log('conversation', conversations);
 
     return (
         <>
@@ -60,30 +63,32 @@ const Sidebar = ({ isOpen, closeSidebar }) => {
                         <div className="px-4 py-2 text-sm text-gray-600">No conversations yet</div>
                     ) : (
                         <ul className="space-y-1">
-                            {conversations.map((conversation) => (
-                                <li key={conversation.id}>
-                                    <NavLink
-                                        to={`/chats/${conversation.id}`}
-                                        className={({ isActive }) => `
+                            {conversations
+                                .filter(conversation => conversation._id !== currentUser.id)
+                                .map((conversation) => (
+                                    <li key={conversation._id}>
+                                        <NavLink
+                                            to={`/chats/${conversation._id}`}
+                                            className={({ isActive }) => `
                       block px-4 py-2 text-sm font-medium 
                       ${isActive
-                                                ? 'bg-blue-50 text-blue-700'
-                                                : 'text-gray-700 hover:bg-gray-100'}
+                                                    ? 'bg-blue-50 text-blue-700'
+                                                    : 'text-gray-700 hover:bg-gray-100'}
                     `}
-                                        onClick={() => closeSidebar()}
-                                    >
-                                        <div className="flex items-center">
-                                            <div className="w-8 h-8 bg-gray-300 rounded-full flex-shrink-0"></div>
-                                            <div className="ml-3 flex-1 overflow-hidden">
-                                                <p className="truncate">{conversation.name || 'Unnamed Chat'}</p>
-                                                <p className="text-xs text-gray-500 truncate">
-                                                    {conversation.lastMessage || 'No messages yet'}
-                                                </p>
+                                            onClick={() => closeSidebar()}
+                                        >
+                                            <div className="flex items-center">
+                                                <div className="w-8 h-8 bg-gray-300 rounded-full flex-shrink-0"></div>
+                                                <div className="ml-3 flex-1 overflow-hidden">
+                                                    <p className="truncate">{conversation.username || 'Unnamed Chat'}</p>
+                                                    <p className="text-xs text-gray-500 truncate">
+                                                        {conversation.lastMessage || 'No messages yet'}
+                                                    </p>
+                                                </div>
                                             </div>
-                                        </div>
-                                    </NavLink>
-                                </li>
-                            ))}
+                                        </NavLink>
+                                    </li>
+                                ))}
                         </ul>
                     )}
                 </nav>

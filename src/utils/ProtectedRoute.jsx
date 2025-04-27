@@ -3,9 +3,7 @@ import { useAuth } from "../context/AuthContext";
 
 const ProtectedRoute = () => {
     const { isAuthenticated, loading } = useAuth();
-    console.log('isAuthenticated', isAuthenticated);
-    console.log('loading', loading);
-    
+
     if (loading) {
         return <div>Loading...</div>;
     }
@@ -15,9 +13,7 @@ const ProtectedRoute = () => {
 
 export const publicRoute = () => {
     const { isAuthenticated, loading } = useAuth();
-    console.log('isAuthenticated', isAuthenticated);
-    console.log('loading', loading);
-    
+
     if (loading) {
         return <div>Loading...</div>;
     }

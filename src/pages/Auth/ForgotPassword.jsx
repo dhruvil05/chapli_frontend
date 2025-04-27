@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import './auth.css';
 
 function ForgotPasswordPage() {
-   const [email, setEmail] = useState('');
+  const [email, setEmail] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
   const handleSubmit = (e) => {
