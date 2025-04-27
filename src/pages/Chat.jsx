@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import socket from '../services/socket';
 
 const Chat = () => {
     const { id } = useParams();
@@ -18,15 +19,12 @@ const Chat = () => {
 
             try {
                 setLoading(true);
-
-                // Fetch conversation details
-                const convResponse = await api.get(`/conversations/${id}`);
-                setConversation(convResponse.data.data);
-
-                // Fetch messages
-                const msgResponse = await api.get(`/conversations/${id}/messages`);
-                setMessages(msgResponse.data.data || []);
-
+                const msgResponse = await api.post(`/chat/getMessages`, {
+                    type: "private",
+                    senderId: currentUser.id,
+                    receiverId: id
+                });
+                setMessages(msgResponse.data || []);
                 setLoading(false);
             } catch (error) {
                 console.error('Error fetching messages:', error);
@@ -38,9 +36,32 @@ const Chat = () => {
     }, [id]);
 
     useEffect(() => {
-        // Scroll to bottom on new messages
         messageEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }, [messages]);
+
+    useEffect(() => {
+        if (!socket || !id) return;
+
+        const roomId = [currentUser.id, id].sort().join('_'); // same helper function as backend!
+
+        socket.emit('join-private-room', { roomId });
+
+    }, [socket, id]);
+
+    useEffect(() => {
+        if (!socket) return;
+
+        const handleReceiveMessage = (data) => {
+            console.log('Received message:', data);
+            setMessages(prevMessages => [...prevMessages, data]);
+        };
+
+        socket.on('receiveMessage', handleReceiveMessage);
+
+        return () => {
+            socket.off('receiveMessage', handleReceiveMessage);
+        };
+    }, [socket]);
 
     const handleSendMessage = async (e) => {
         e.preventDefault();
@@ -48,18 +69,32 @@ const Chat = () => {
         if (!newMessage.trim()) return;
 
         try {
-            const response = await api.post(`/conversations/${id}/messages`, {
-                content: newMessage.trim()
+            socket.emit('sendMessage', {
+                message: newMessage.trim(),
+                senderId: currentUser.id,
+                receiverId: id
             });
 
-            // Add new message to the list
-            setMessages([...messages, response.data.data]);
-            setNewMessage('');
+            setNewMessage(''); // Clear the input after sending
+
+            // (Optional): show message immediately
+            // setMessages(prev => [...prev, {
+            //     message: newMessage.trim(),
+            //     senderId: currentUser.id,
+            //     receiverId: id,
+            //     sentAt: new Date(),
+            //     isGroup: false
+            // }]);
+
         } catch (error) {
             console.error('Error sending message:', error);
             alert('Failed to send message. Please try again.');
         }
     };
+
+    useEffect(() => {
+        console.log('Messages updated:', messages);
+    }, [messages]);
 
     if (!id) {
         return (
@@ -96,29 +131,30 @@ const Chat = () => {
                         No messages yet. Start the conversation!
                     </div>
                 ) : (
+
                     messages.map((message) => (
                         <div
-                            key={message.id}
-                            className={`flex ${message.userId === currentUser.id ? 'justify-end' : 'items-start'}`}
+                            key={message._id}
+                            className={`flex ${message.senderId === currentUser.id ? 'justify-end' : 'items-start'}`}
                         >
-                            {message.userId !== currentUser.id && (
+                            {message.senderId !== currentUser.id && (
                                 <div className="w-8 h-8 bg-gray-300 rounded-full"></div>
                             )}
 
                             <div
-                                className={`mx-2 px-4 py-2 rounded-lg max-w-xs sm:max-w-md break-words ${message.userId === currentUser.id
-                                        ? 'bg-blue-500 text-white'
-                                        : 'bg-gray-200 text-gray-800'
+                                className={`mx-2 px-4 py-2 rounded-lg max-w-xs sm:max-w-md break-words ${message.senderId === currentUser.id
+                                    ? 'bg-blue-500 text-white'
+                                    : 'bg-gray-200 text-gray-800'
                                     }`}
                             >
-                                {message.content}
-                                <div className={`text-xs mt-1 ${message.userId === currentUser.id ? 'text-blue-100' : 'text-gray-500'
+                                {message.message}
+                                <div className={`text-xs mt-1 ${message.senderId === currentUser.id ? 'text-blue-100' : 'text-gray-500'
                                     }`}>
-                                    {new Date(message.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                    {new Date(message.sentAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                 </div>
                             </div>
 
-                            {message.userId === currentUser.id && (
+                            {message.senderId === currentUser.id && (
                                 <div className="w-8 h-8 bg-blue-300 rounded-full"></div>
                             )}
                         </div>

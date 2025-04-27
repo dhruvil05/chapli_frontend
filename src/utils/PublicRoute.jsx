@@ -3,11 +3,11 @@ import { useAuth } from '../context/AuthContext';
 
 export const PublicRoute = () => {
   const { isAuthenticated, loading } = useAuth();
-  
+
   if (loading) {
     return <div>Loading...</div>;
   }
-  
+
   // If user is authenticated, redirect to main page, otherwise render the outlet (login/register)
   return isAuthenticated ? <Navigate to="/" replace /> : <Outlet />;
 };

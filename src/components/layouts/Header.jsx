@@ -1,13 +1,13 @@
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
 const Header = ({ toggleSidebar }) => {
     const { currentUser, logout } = useAuth();
     const navigate = useNavigate();
 
-    const handleLogout = async() => {
+    const handleLogout = async () => {
         const res = await logout();
-        if(res.success) {
+        if (res.success) {
             navigate('/login');
         }
     };
@@ -27,7 +27,7 @@ const Header = ({ toggleSidebar }) => {
 
                 {/* Logo */}
                 <div className="flex items-center">
-                    <span className="text-xl font-semibold text-gray-800">ChatApp</span>
+                    <Link to="/"><span className="text-xl font-semibold text-gray-800">Chapli</span></Link>
                 </div>
 
                 {/* User menu */}

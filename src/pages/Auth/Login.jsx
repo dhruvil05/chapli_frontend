@@ -10,7 +10,7 @@ function Login() {
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
-  
+
 
   // Validation function
   const validateForm = () => {
@@ -49,7 +49,7 @@ function Login() {
     try {
       const result = await login(email, password);
       if (result.success) {
-        navigate('/');
+        true;
       } else {
         setError(result.message);
       }
@@ -65,10 +65,10 @@ function Login() {
       <div className="auth-card">
         <h1 className="auth-title">Login</h1>
         {error && (
-            <div className="error-message">
-              {error}
-            </div>
-          )}
+          <div className="error-message">
+            {error}
+          </div>
+        )}
         <form className="auth-form" onSubmit={handleSubmit}>
           <div className="form-group">
             <label htmlFor="email">Email</label>
