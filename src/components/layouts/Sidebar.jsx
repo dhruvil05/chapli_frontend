@@ -8,21 +8,20 @@ const Sidebar = ({ isOpen, closeSidebar }) => {
     const [loading, setLoading] = useState(true);
     const { currentUser } = useAuth();
 
+    const fetchConversations = async () => {
+        try {
+            const response = await api.get('/chat/chat-list');
+            setConversations(response.data || []);
+            setLoading(false);
+        } catch (error) {
+            console.error('Error fetching conversations:', error);
+            setLoading(false);
+        }
+    };
     useEffect(() => {
-        const fetchConversations = async () => {
-            try {
-                const response = await api.get('/chat/chat-list');
-                setConversations(response.data || []);
-                setLoading(false);
-            } catch (error) {
-                console.error('Error fetching conversations:', error);
-                setLoading(false);
-            }
-        };
-
         fetchConversations();
-    }, []);
-    console.log('conversation', conversations);
+    }, [location.pathname]);
+    // console.log('conversation', conversations);
 
     return (
         <>
@@ -69,6 +68,7 @@ const Sidebar = ({ isOpen, closeSidebar }) => {
                                     <li key={conversation._id}>
                                         <NavLink
                                             to={`/chats/${conversation._id}`}
+                                            state={{ isGroup: conversation.isGroup }}
                                             className={({ isActive }) => `
                       block px-4 py-2 text-sm font-medium 
                       ${isActive
@@ -80,7 +80,7 @@ const Sidebar = ({ isOpen, closeSidebar }) => {
                                             <div className="flex items-center">
                                                 <div className="w-8 h-8 bg-gray-300 rounded-full flex-shrink-0"></div>
                                                 <div className="ml-3 flex-1 overflow-hidden">
-                                                    <p className="truncate">{conversation.username || 'Unnamed Chat'}</p>
+                                                    <p className="truncate">{conversation.isGroup ? conversation.groupName : conversation.username || "No name"}</p>
                                                     <p className="text-xs text-gray-500 truncate">
                                                         {conversation.lastMessage || 'No messages yet'}
                                                     </p>
@@ -100,7 +100,7 @@ const Sidebar = ({ isOpen, closeSidebar }) => {
                         className="block w-full py-2 px-4 rounded-md bg-blue-500 text-white text-center font-medium hover:bg-blue-600"
                         onClick={() => closeSidebar()}
                     >
-                        New Chat
+                        New Group
                     </NavLink>
                 </div>
             </aside>

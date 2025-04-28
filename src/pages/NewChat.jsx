@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
+import { useAuth } from '../context/AuthContext';
 
 const NewChat = () => {
     const [name, setName] = useState('');
@@ -9,25 +10,46 @@ const NewChat = () => {
     const [searchResults, setSearchResults] = useState([]);
     const [isSearching, setIsSearching] = useState(false);
     const [creating, setCreating] = useState(false);
+    const [error, setError] = useState('');
+    const { currentUser } = useAuth();
     const navigate = useNavigate();
+
+    const validateForm = () => {
+        setError('');
+
+        if (!name) {
+            setError('Group must have name');
+            return false;
+        }
+
+        if (users.length === 0) {
+            setError('Add at least one user to the group');
+            return false;
+        }
+
+        return true;
+    };
 
     const handleSearch = async () => {
         if (!searchTerm.trim()) return;
 
         setIsSearching(true);
         try {
-            const response = await api.get(`/users/search?query=${searchTerm}`);
-            setSearchResults(response.data.data || []);
+            const response = await api.post(`/users/search`, {
+                searchTerm: searchTerm.trim()
+            });
+            console.log('search:', response)
+            setSearchResults(response.data.users || []);
         } catch (error) {
             console.error('Error searching users:', error);
-            alert('Failed to search users. Please try again.');
+            setError('Failed to search users. Please try again.');
         } finally {
             setIsSearching(false);
         }
     };
 
     const addUser = (user) => {
-        if (!users.some(u => u.id === user.id)) {
+        if (!users.some(u => u._id === user._id)) {
             setUsers([...users, user]);
             setSearchResults([]);
             setSearchTerm('');
@@ -35,45 +57,51 @@ const NewChat = () => {
     };
 
     const removeUser = (userId) => {
-        setUsers(users.filter(user => user.id !== userId));
+        setUsers(users.filter(user => user._id !== userId));
     };
 
     const handleCreateChat = async (e) => {
         e.preventDefault();
+        console.log('submit form');
 
-        if (users.length === 0) {
-            alert('Please add at least one user to the conversation');
-            return;
-        }
+        if (!validateForm()) return;
 
         setCreating(true);
+        const data = {
+            name: name.trim() || undefined,
+            members: users.map(user => user._id),
+            adminId: currentUser.id
+        }
+        console.log(data);
         try {
-            const response = await api.post('/conversations', {
-                name: name.trim() || undefined,
-                userIds: users.map(user => user.id)
-            });
+            const response = await api.post('/group/add-group', data);
+            console.log('create group:', response);
 
-            navigate(`/chats/${response.data.data.id}`);
+            navigate(`/chats`);
         } catch (error) {
             console.error('Error creating conversation:', error);
-            alert('Failed to create conversation. Please try again.');
+            setError('Failed to create conversation. Please try again.');
             setCreating(false);
         }
     };
 
     return (
         <div className="max-w-md mx-auto py-8 px-4">
-            <h1 className="text-2xl font-bold mb-6">Start a New Conversation</h1>
-
+            <h1 className="text-2xl font-bold mb-6">Start a New Group</h1>
+            {error && (
+                <div className="error-message">
+                    {error}
+                </div>
+            )}
             <form onSubmit={handleCreateChat}>
                 <div className="mb-6">
-                    <label className="block text-gray-700 mb-2">Conversation Name (Optional)</label>
+                    <label className="block text-gray-700 mb-2">Group Name</label>
                     <input
                         type="text"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        placeholder="Enter a name for this conversation"
+                        placeholder="Enter a name for this group"
                     />
                 </div>
 
@@ -103,7 +131,7 @@ const NewChat = () => {
                         <div className="mb-4 border border-gray-200 rounded-md max-h-40 overflow-y-auto">
                             {searchResults.map(user => (
                                 <div
-                                    key={user.id}
+                                    key={user._id}
                                     className="flex items-center justify-between p-2 hover:bg-gray-100 cursor-pointer"
                                     onClick={() => addUser(user)}
                                 >
@@ -127,11 +155,11 @@ const NewChat = () => {
                         ) : (
                             <div className="flex flex-wrap gap-2">
                                 {users.map(user => (
-                                    <div key={user.id} className="bg-blue-100 text-blue-800 px-2 py-1 rounded-full flex items-center text-sm">
-                                        <span>{user.name}</span>
+                                    <div key={user._id} className="bg-blue-100 text-blue-800 px-2 py-1 rounded-full flex items-center text-sm">
+                                        <span>{user.username}</span>
                                         <button
                                             type="button"
-                                            onClick={() => removeUser(user.id)}
+                                            onClick={() => removeUser(user._id)}
                                             className="ml-1 text-blue-500 focus:outline-none"
                                         >
                                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -158,7 +186,7 @@ const NewChat = () => {
                         className="flex-1 py-2 px-4 bg-blue-500 text-white rounded-md hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
                         disabled={creating || users.length === 0}
                     >
-                        {creating ? 'Creating...' : 'Create Chat'}
+                        {creating ? 'Creating...' : 'Create Group'}
                     </button>
                 </div>
             </form>
