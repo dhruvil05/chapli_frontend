@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
-import { useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import socket from '../services/socket';
@@ -12,18 +12,29 @@ const Chat = () => {
     const [loading, setLoading] = useState(true);
     const [conversation, setConversation] = useState(null);
     const messageEndRef = useRef(null);
+    const location = useLocation();
+    const isGroup = location.state?.isGroup;
 
     useEffect(() => {
         const fetchMessages = async () => {
             if (!id) return;
+            let data = null;
 
             try {
+                if (isGroup) {
+                    data = {
+                        type: "group",
+                        groupId: id
+                    }
+                } else {
+                    data = {
+                        type: "private",
+                        senderId: currentUser.id,
+                        receiverId: id
+                    }
+                }
                 setLoading(true);
-                const msgResponse = await api.post(`/chat/getMessages`, {
-                    type: "private",
-                    senderId: currentUser.id,
-                    receiverId: id
-                });
+                const msgResponse = await api.post(`/chat/getMessages`, data);
                 setMessages(msgResponse.data || []);
                 setLoading(false);
             } catch (error) {
@@ -42,7 +53,7 @@ const Chat = () => {
     useEffect(() => {
         if (!socket || !id) return;
 
-        const roomId = [currentUser.id, id].sort().join('_'); // same helper function as backend!
+        const roomId = isGroup ? id : [currentUser.id, id].sort().join('_'); // same helper function as backend!
 
         socket.emit('join-private-room', { roomId });
 
@@ -72,29 +83,17 @@ const Chat = () => {
             socket.emit('sendMessage', {
                 message: newMessage.trim(),
                 senderId: currentUser.id,
-                receiverId: id
+                receiverId: id,
+                isGroup: isGroup
             });
 
             setNewMessage(''); // Clear the input after sending
-
-            // (Optional): show message immediately
-            // setMessages(prev => [...prev, {
-            //     message: newMessage.trim(),
-            //     senderId: currentUser.id,
-            //     receiverId: id,
-            //     sentAt: new Date(),
-            //     isGroup: false
-            // }]);
 
         } catch (error) {
             console.error('Error sending message:', error);
             alert('Failed to send message. Please try again.');
         }
     };
-
-    useEffect(() => {
-        console.log('Messages updated:', messages);
-    }, [messages]);
 
     if (!id) {
         return (
