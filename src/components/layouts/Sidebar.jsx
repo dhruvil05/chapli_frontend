@@ -21,7 +21,7 @@ const Sidebar = ({ isOpen, closeSidebar }) => {
     useEffect(() => {
         fetchConversations();
     }, [location.pathname]);
-    // console.log('conversation', conversations);
+    console.log('conversation', conversations);
 
     return (
         <>
@@ -68,7 +68,7 @@ const Sidebar = ({ isOpen, closeSidebar }) => {
                                     <li key={conversation._id}>
                                         <NavLink
                                             to={`/chats/${conversation._id}`}
-                                            state={{ isGroup: conversation.isGroup }}
+                                            state={{ isGroup: conversation.isGroup, chatName: conversation.groupName ?? conversation.username}}
                                             className={({ isActive }) => `
                       block px-4 py-2 text-sm font-medium 
                       ${isActive

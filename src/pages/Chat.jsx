@@ -3,6 +3,8 @@ import { useLocation, useParams } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import socket from '../services/socket';
+import ChatHeader from '../components/ChatHeader';
+import AddUserModal from '../components/AddUserModal';
 
 const Chat = () => {
     const { id } = useParams();
@@ -10,10 +12,12 @@ const Chat = () => {
     const [messages, setMessages] = useState([]);
     const [newMessage, setNewMessage] = useState('');
     const [loading, setLoading] = useState(true);
-    const [conversation, setConversation] = useState(null);
+    const [conversation, setConversation] = useState({});
     const messageEndRef = useRef(null);
     const location = useLocation();
     const isGroup = location.state?.isGroup;
+    const chatName = location.state?.chatName;
+    const [showAddUserModal, setShowAddUserModal] = useState(false);
 
     useEffect(() => {
         const fetchMessages = async () => {
@@ -36,6 +40,7 @@ const Chat = () => {
                 setLoading(true);
                 const msgResponse = await api.post(`/chat/getMessages`, data);
                 setMessages(msgResponse.data || []);
+                setConversation({ id, isGroup, chatName })
                 setLoading(false);
             } catch (error) {
                 console.error('Error fetching messages:', error);
@@ -91,9 +96,59 @@ const Chat = () => {
 
         } catch (error) {
             console.error('Error sending message:', error);
-            alert('Failed to send message. Please try again.');
+            // alert('Failed to send message. Please try again.');
         }
     };
+
+    const handleAddUserToGroup = async (groupId, userIds) => {
+
+        try {
+            const res = await api.post('/group/join-group', { groupId, userIds })
+
+            if (res.data.success) {
+                socket.emit('join-group', groupId); // Join room after join success
+            }
+
+            // You might want to add a system message to the chat
+            const systemMessage = {
+                _id: 'system-' + Date.now(),
+                message: `Users added to the conversation`,
+                system: true,
+                sentAt: new Date.now()
+            };
+
+            setMessages(prev => [...prev, systemMessage]);
+        } catch (error) {
+            console.error('Error adding users to group:', error);
+            // alert('Failed to add users to the conversation');
+        }
+    }
+    const removeFromGroup = async (groupId, userIds, adminId) => {
+        try {
+            const res = await api.post('/group/leave-group', {
+                groupId,
+                userIds: [userIds],
+                requestingUserId: adminId,
+            });
+            console.log('response:', res.data.message);
+            
+            if (res.data.success) {
+                socket.emit('leave-group', groupId); // Join room after join success
+            }
+
+            const removeMessage = {
+                _id: 'system-' + Date(),
+                message: res.message,
+                system: true,
+                sentAt: Date()
+            };
+
+            setMessages(prev => [...prev, removeMessage]);
+
+        } catch (error) {
+            console.error('Error removing users from group:', error);
+        }
+    }
 
     if (!id) {
         return (
@@ -106,7 +161,7 @@ const Chat = () => {
     return (
         <div className="h-full flex flex-col">
             {/* Chat header */}
-            <div className="bg-white px-4 py-3 border-b border-gray-200">
+            {/* <div className="bg-white px-4 py-3 border-b border-gray-200">
                 {loading ? (
                     <div className="h-6 w-32 bg-gray-200 rounded animate-pulse"></div>
                 ) : (
@@ -114,7 +169,14 @@ const Chat = () => {
                         {conversation?.name || 'Chat'}
                     </h2>
                 )}
-            </div>
+            </div> */}
+            <ChatHeader
+                loading={loading}
+                conversation={conversation}
+                currentUser={currentUser}
+                onAddUserToGroup={() => setShowAddUserModal(true)}
+                onLeaveGroup={removeFromGroup}
+            />
 
             {/* Messages area */}
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
@@ -179,6 +241,12 @@ const Chat = () => {
                         Send
                     </button>
                 </form>
+                <AddUserModal
+                    isOpen={showAddUserModal}
+                    onClose={() => setShowAddUserModal(false)}
+                    onAddUser={handleAddUserToGroup}
+                    conversationId={id}
+                />
             </div>
         </div>
     );
