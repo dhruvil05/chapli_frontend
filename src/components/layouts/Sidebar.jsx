@@ -2,6 +2,7 @@ import { NavLink } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import socket from '../../services/socket';
 
 const Sidebar = ({ isOpen, closeSidebar }) => {
     const [conversations, setConversations] = useState([]);
@@ -18,17 +19,37 @@ const Sidebar = ({ isOpen, closeSidebar }) => {
             setLoading(false);
         }
     };
+
     useEffect(() => {
         fetchConversations();
     }, [location.pathname]);
     console.log('conversation', conversations);
+
+    useEffect(() => {
+        const events = ["receiveMessage", "join-room", "user-join", "group-updated"];
+
+
+        const handleUpdate = (data) => {
+            fetchConversations();
+        };
+
+        events.forEach(event => {
+            socket.on(event, handleUpdate);
+        });
+
+        return () => {
+            events.forEach(event => {
+                socket.off(event, handleUpdate);
+            });
+        };
+    }, []);
 
     return (
         <>
             {/* Mobile sidebar backdrop */}
             {isOpen && (
                 <div
-                    className="md:hidden fixed inset-0 z-20 bg-black bg-opacity-50 transition-opacity"
+                    className="md:hidden fixed inset-0 z-20 bg-black/75 bg-opacity-50 transition-opacity"
                     onClick={closeSidebar}
                 ></div>
             )}
@@ -68,7 +89,7 @@ const Sidebar = ({ isOpen, closeSidebar }) => {
                                     <li key={conversation._id}>
                                         <NavLink
                                             to={`/chats/${conversation._id}`}
-                                            state={{ isGroup: conversation.isGroup, chatName: conversation.groupName ?? conversation.username}}
+                                            state={{ isGroup: conversation.isGroup, chatName: conversation.groupName ?? conversation.username }}
                                             className={({ isActive }) => `
                       block px-4 py-2 text-sm font-medium 
                       ${isActive

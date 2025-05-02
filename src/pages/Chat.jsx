@@ -1,10 +1,12 @@
 import { useEffect, useState, useRef } from 'react';
-import { useLocation, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import socket from '../services/socket';
 import ChatHeader from '../components/ChatHeader';
 import AddUserModal from '../components/AddUserModal';
+import MessageInput from '../components/MessageInput';
+import Message from '../components/Message';
 
 const Chat = () => {
     const { id } = useParams();
@@ -18,6 +20,7 @@ const Chat = () => {
     const isGroup = location.state?.isGroup;
     const chatName = location.state?.chatName;
     const [showAddUserModal, setShowAddUserModal] = useState(false);
+    const navigate = useNavigate();
 
     useEffect(() => {
         const fetchMessages = async () => {
@@ -106,7 +109,7 @@ const Chat = () => {
             const res = await api.post('/group/join-group', { groupId, userIds })
 
             if (res.data.success) {
-                socket.emit('join-group', groupId); // Join room after join success
+                socket.emit('join-group', {groupId}); // Join room after join success
             }
 
             // You might want to add a system message to the chat
@@ -114,7 +117,7 @@ const Chat = () => {
                 _id: 'system-' + Date.now(),
                 message: `Users added to the conversation`,
                 system: true,
-                sentAt: new Date.now()
+                sentAt: new Date
             };
 
             setMessages(prev => [...prev, systemMessage]);
@@ -134,11 +137,13 @@ const Chat = () => {
             
             if (res.data.success) {
                 socket.emit('leave-group', groupId); // Join room after join success
+                navigate('/chats');
+
             }
 
             const removeMessage = {
                 _id: 'system-' + Date(),
-                message: res.message,
+                message: res.data.message,
                 system: true,
                 sentAt: Date()
             };
@@ -194,31 +199,7 @@ const Chat = () => {
                 ) : (
 
                     messages.map((message) => (
-                        <div
-                            key={message._id}
-                            className={`flex ${message.senderId === currentUser.id ? 'justify-end' : 'items-start'}`}
-                        >
-                            {message.senderId !== currentUser.id && (
-                                <div className="w-8 h-8 bg-gray-300 rounded-full"></div>
-                            )}
-
-                            <div
-                                className={`mx-2 px-4 py-2 rounded-lg max-w-xs sm:max-w-md break-words ${message.senderId === currentUser.id
-                                    ? 'bg-blue-500 text-white'
-                                    : 'bg-gray-200 text-gray-800'
-                                    }`}
-                            >
-                                {message.message}
-                                <div className={`text-xs mt-1 ${message.senderId === currentUser.id ? 'text-blue-100' : 'text-gray-500'
-                                    }`}>
-                                    {new Date(message.sentAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                </div>
-                            </div>
-
-                            {message.senderId === currentUser.id && (
-                                <div className="w-8 h-8 bg-blue-300 rounded-full"></div>
-                            )}
-                        </div>
+                        <Message key={message._id} message={message} currentUser={currentUser} />
                     ))
                 )}
                 <div ref={messageEndRef} />
@@ -226,21 +207,13 @@ const Chat = () => {
 
             {/* Message input */}
             <div className="bg-white border-t border-gray-200 p-4">
-                <form onSubmit={handleSendMessage} className="flex">
-                    <input
-                        type="text"
-                        value={newMessage}
-                        onChange={(e) => setNewMessage(e.target.value)}
-                        className="flex-1 rounded-l-md border border-gray-300 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        placeholder="Type a message..."
-                    />
-                    <button
-                        type="submit"
-                        className="bg-blue-500 text-white px-4 py-2 rounded-r-md hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                        Send
-                    </button>
-                </form>
+                
+                <MessageInput
+                    newMessage={newMessage}
+                    setNewMessage={setNewMessage}
+                    handleSendMessage={handleSendMessage}
+                />
+
                 <AddUserModal
                     isOpen={showAddUserModal}
                     onClose={() => setShowAddUserModal(false)}

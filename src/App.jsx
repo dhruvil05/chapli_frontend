@@ -9,13 +9,13 @@ function App() {
 
   return (
     <BrowserRouter>
-      <SocketProvider>
-        <ChatProvider>
-          <AuthProvider>
+      <AuthProvider>
+        <SocketProvider>
+          <ChatProvider>
             <AppRoutes />
-          </AuthProvider>
-        </ChatProvider>
-      </SocketProvider>
+          </ChatProvider>
+        </SocketProvider>
+      </AuthProvider>
     </BrowserRouter>
   )
 }
