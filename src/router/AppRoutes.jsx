@@ -1,13 +1,11 @@
 // router/index.jsx
 import { Route, Routes } from 'react-router-dom';
-import Home from '../pages/Home';
 import Login from '../pages/Auth/Login';
 import NotFound from '../pages/NotFound';
 import Register from '../pages/Auth/Register';
 import ForgotPasswordPage from '../pages/Auth/ForgotPassword';
 import ProtectedRoute from '../utils/ProtectedRoute';
 import { PublicRoute, AuthRedirect } from '../utils/PublicRoute';
-import Test from '../pages/Test';
 import Chat from '../pages/Chat';
 import NewChat from '../pages/NewChat';
 import MainLayout from '../components/layouts/MainLayout';
@@ -32,9 +30,7 @@ const AppRoutes = () => {
           <Route path="/chats/:id" element={<Chat />} />
           <Route path="/chats" element={<Chat />} />
           <Route path="/new-chat" element={<NewChat />} />
-          {/* <Route path="/chats" element={<Chat />} /> */}
         </Route>
-        {/* <Route path="/" element={<Home />} /> */}
       </Route>
 
 

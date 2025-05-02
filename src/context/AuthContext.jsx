@@ -21,7 +21,6 @@ export const AuthProvider = ({ children }) => {
                         headers: { Authorization: `Bearer ${token}` }
                     });
                     setCurrentUser(response.data.data);
-                    // console.log('init', response);
 
                 } catch (error) {
                     console.error('Token validation failed:', error);
@@ -56,10 +55,9 @@ export const AuthProvider = ({ children }) => {
                 name: username,
                 email
             });
+
             setToken(token);
             return navigate('/');
-
-            // return { success: true };
         } catch (error) {
             return {
                 success: false,
@@ -93,22 +91,18 @@ export const AuthProvider = ({ children }) => {
 
     const logout = async () => {
         try {
-            console.log(localStorage.getItem('rf_token'));
-
             const response = await api.post('/auth/logout', { 'refreshToken': localStorage.getItem('rf_token') });
 
             const { success, message } = response.data;
 
-            // Remove token and user data
             if (success) {
                 localStorage.removeItem('token');
                 localStorage.removeItem('rf_token');
                 setToken(null);
                 setRefreshToken(null);
                 setCurrentUser(null);
-                // navigate('/login');
-                return { success: true, data: response.data.data };
 
+                return { success: true, message, data: response.data.data };
             }
         } catch (error) {
             return {

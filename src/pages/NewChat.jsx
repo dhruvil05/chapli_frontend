@@ -77,7 +77,12 @@ const NewChat = () => {
             const response = await api.post('/group/add-group', data);
             console.log('create group:', response);
 
-            navigate(`/chats`);
+            setSearchTerm('')
+            setName('')
+            setUsers([])
+            setCreating(false);
+
+            // navigate(`/chats`);
         } catch (error) {
             console.error('Error creating conversation:', error);
             setError('Failed to create conversation. Please try again.');
