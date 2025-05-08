@@ -26,13 +26,13 @@ const Sidebar = ({ isOpen, closeSidebar }) => {
     console.log('conversation', conversations);
 
     useEffect(() => {
-        const events = ["receiveMessage", "join-room", "user-join", "group-updated"];
+        const events = ["receiveMessage", "group-updated"];
 
 
         const handleUpdate = (data) => {
             fetchConversations();
         };
-
+        
         events.forEach(event => {
             socket.on(event, handleUpdate);
         });
