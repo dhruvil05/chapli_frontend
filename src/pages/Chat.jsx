@@ -41,7 +41,7 @@ const Chat = () => {
                     }
                 }
                 setLoading(true);
-                const msgResponse = await api.post(`/chat/getMessages`, data);
+                const msgResponse = await api.post(`/chat/messages`, data);
                 setMessages(msgResponse.data || []);
                 setConversation({ id, isGroup, chatName })
                 setLoading(false);
@@ -61,7 +61,7 @@ const Chat = () => {
     useEffect(() => {
         if (!socket || !id) return;
 
-        const roomId = isGroup ? id : [currentUser.id, id].sort().join('_'); // same helper function as backend!
+        const roomId = isGroup ? id : [currentUser.id, id].sort().join('_');
 
         socket.emit('join-private-room', { roomId });
 
@@ -95,11 +95,10 @@ const Chat = () => {
                 isGroup: isGroup
             });
 
-            setNewMessage(''); // Clear the input after sending
+            setNewMessage('');
 
         } catch (error) {
             console.error('Error sending message:', error);
-            // alert('Failed to send message. Please try again.');
         }
     };
 
@@ -107,12 +106,11 @@ const Chat = () => {
 
         try {
             const res = await api.post('/group/join-group', { groupId, userIds })
-
+            const roomId = groupId;
             if (res.data.success) {
-                socket.emit('join-group', {groupId}); // Join room after join success
+                socket.emit('added-to-group', { roomId });
             }
 
-            // You might want to add a system message to the chat
             const systemMessage = {
                 _id: 'system-' + Date.now(),
                 message: `Users added to the conversation`,
@@ -123,20 +121,19 @@ const Chat = () => {
             setMessages(prev => [...prev, systemMessage]);
         } catch (error) {
             console.error('Error adding users to group:', error);
-            // alert('Failed to add users to the conversation');
         }
     }
+
     const removeFromGroup = async (groupId, userIds, adminId) => {
         try {
             const res = await api.post('/group/leave-group', {
                 groupId,
-                userIds: [userIds],
-                requestingUserId: adminId,
+                userIds: [userIds]
             });
             console.log('response:', res.data.message);
-            
+
             if (res.data.success) {
-                socket.emit('leave-group', groupId); // Join room after join success
+                socket.emit('leave-group', { groupId });
                 navigate('/chats');
 
             }
@@ -166,15 +163,6 @@ const Chat = () => {
     return (
         <div className="h-full flex flex-col">
             {/* Chat header */}
-            {/* <div className="bg-white px-4 py-3 border-b border-gray-200">
-                {loading ? (
-                    <div className="h-6 w-32 bg-gray-200 rounded animate-pulse"></div>
-                ) : (
-                    <h2 className="text-lg font-medium text-gray-800">
-                        {conversation?.name || 'Chat'}
-                    </h2>
-                )}
-            </div> */}
             <ChatHeader
                 loading={loading}
                 conversation={conversation}
@@ -207,7 +195,7 @@ const Chat = () => {
 
             {/* Message input */}
             <div className="bg-white border-t border-gray-200 p-4">
-                
+
                 <MessageInput
                     newMessage={newMessage}
                     setNewMessage={setNewMessage}
@@ -216,6 +204,7 @@ const Chat = () => {
 
                 <AddUserModal
                     isOpen={showAddUserModal}
+                    currentUser={currentUser}
                     onClose={() => setShowAddUserModal(false)}
                     onAddUser={handleAddUserToGroup}
                     conversationId={id}
