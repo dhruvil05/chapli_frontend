@@ -7,7 +7,6 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   esbuild: {
     jsx: 'automatic',
-    jsxInject: `import React from 'react'`,
     include: ['**/*.js', '**/*.jsx']
   },
 })
