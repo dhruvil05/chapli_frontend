@@ -66,6 +66,7 @@ const Chat = () => {
         socket.emit('join-private-room', { roomId });
 
     }, [socket, id]);
+    // console.log('granted:', Notification.permission);
 
     useEffect(() => {
         if (!socket) return;
@@ -73,6 +74,21 @@ const Chat = () => {
         const handleReceiveMessage = (data) => {
             console.log('Received message:', data);
             setMessages(prevMessages => [...prevMessages, data]);
+            if (data.senderId !== currentUser.id) {
+                // Check if Notification API is supported by the browser
+                if ('Notification' in window) {
+                    // Check if permission is not granted
+                    if (Notification.permission === 'default') {
+                        Notification.requestPermission().then(permission => {
+                            if (permission === 'granted') {
+                                showNotification(data);
+                            }
+                        });
+                    } else if (Notification.permission === 'granted') {
+                        showNotification(data);
+                    }
+                }
+            }
         };
 
         socket.on('receiveMessage', handleReceiveMessage);
@@ -80,7 +96,57 @@ const Chat = () => {
         return () => {
             socket.off('receiveMessage', handleReceiveMessage);
         };
-    }, [socket]);
+    }, [socket, currentUser.id]);
+
+    const showNotification = (messageData) => {
+        // Check if the current chat ID matches the sender ID (for private chat)
+        // or if it's a group chat (meaning we are in that particular group)
+        // If the user is already in the conversation, don't show a notification
+        // because they are already seeing the message.
+        if (
+            (conversation.isGroup && conversation.id === messageData.receiverId) ||
+            (!conversation.isGroup && (conversation.id === messageData.senderId || conversation.id === messageData.receiverId))
+        ) {
+            return; // User is already in the active chat, no need for notification
+        }
+
+        const title = messageData.isGroup
+            ? `New Message in ${messageData.groupName || 'Group Chat'}`
+            : `New Message from ${messageData.senderName || 'Unknown User'}`;
+
+        const options = {
+            body: messageData.message,
+            icon: '/logo192.png',
+            tag: messageData._id ? String(messageData._id) : `notification-<span class="math-inline">\{Date\.now\(\)\}\-</span>{Math.random()}`, 
+            renotify: true
+        };
+
+        const notification = new Notification(title, options);
+
+        // Optional: Add an event listener to focus the tab when the notification is clicked
+        notification.onclick = () => {
+            window.focus();
+            // You might also want to navigate to the specific chat when clicked
+            // Example: navigate(`/chat/${messageData.senderId || messageData.receiverId}`);
+            // This requires careful handling of routing based on whether it's a group or private chat.
+            navigate(`/chats/${messageData.senderId || messageData.receiverId}`)
+            notification.close(); 
+        };
+
+        // Optional: Auto-close the notification after a few seconds
+        setTimeout(() => {
+            notification.close();
+        }, 5000);
+    };
+    useEffect(() => {
+        if (!('Notification' in window)) {
+            console.warn('This browser does not support desktop notification');
+        } else if (Notification.permission === 'default') {
+            // You might want to delay this or trigger it based on user interaction
+            // For example, on a button click for 'Enable Notifications'
+            Notification.requestPermission();
+        }
+    }, []);
 
     const handleSendMessage = async (e) => {
         e.preventDefault();
